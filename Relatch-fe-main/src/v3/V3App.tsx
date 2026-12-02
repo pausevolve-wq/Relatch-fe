@@ -19,6 +19,7 @@ import { Modal } from './Modal';
 import { ContactPage } from './ContactPage';
 import { LegalPage } from './LegalPage';
 import { NotFound, leaveStrayPath, strayPath } from './ErrorScreens';
+import { ClerkLoadFailed } from './auth/ClerkLoadFailed';
 import { captureEvent, registerProps } from '../analytics';
 import { FeedbackNote, NOTE_READY, noteSeen, noteDueAgain, markNoteShown, type SignedInAsk } from './FeedbackNote';
 
@@ -536,6 +537,8 @@ export default function V3App() {
                   <button onClick={() => setAuth('sign-up')} className="rounded-full bg-white px-4 py-1.5 text-[14px] font-medium text-black hover:bg-white/90 max-[399px]:ml-1 max-[399px]:px-3.5">Sign up</button>
                 </Show>
                 <Show when="signed-in"><UserButton /></Show>
+                {/* Clerk couldn't start: a way back instead of no account buttons at all */}
+                <ClerkLoadFailed className="rounded-full bg-white px-4 py-1.5 text-[14px] font-medium text-black hover:bg-white/90 max-[399px]:ml-1 max-[399px]:px-3.5" />
               </nav>
             </div>
           </header>
