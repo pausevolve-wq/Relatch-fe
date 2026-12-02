@@ -17,6 +17,11 @@ const isSsoCallback = /\/sso-callback\/?$/.test(window.location.pathname);
 const clerkPubKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
 if (!clerkPubKey) throw new Error('Missing Clerk Publishable Key');
 
+// 2026-12-02 (Clerk UI load failure): Clerk waits 15 s for each of its scripts (clerk-js, then @clerk/ui) and, if
+// one is late, gives up on signing in for the whole visit (see auth/ClerkLoadFailed.tsx). 30 s lets a slow phone
+// finish. @clerk/react passes it on to its script loader but doesn't list it in ClerkProvider's props, hence the cast.
+const clerkLoadOptions = { scriptLoadTimeout: 30_000 } as Record<string, unknown>;
+
 document.documentElement.classList.add('dark');
 
 // 2026-11-28 (blank-page report). Google Fonts, added from here rather than v3.html: a stylesheet in the page's
@@ -52,7 +57,7 @@ createRoot(document.getElementById('root')!).render(
     {/* Outside Clerk too: a failure anywhere while drawing shows the crash screen, never a blank page */}
     <AppErrorBoundary>
       {/* afterSignOutUrl = V3's own address (base.ts), so signing out at /v3 doesn't land on the old app */}
-      <ClerkProvider publishableKey={clerkPubKey} afterSignOutUrl={V3_BASE} appearance={clerkAppearance}>
+      <ClerkProvider publishableKey={clerkPubKey} afterSignOutUrl={V3_BASE} appearance={clerkAppearance} {...clerkLoadOptions}>
         {isSsoCallback ? <SsoCallback /> : <V3App />}
       </ClerkProvider>
     </AppErrorBoundary>

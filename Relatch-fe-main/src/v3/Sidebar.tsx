@@ -9,6 +9,7 @@
 // the page.
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Show, UserButton, useUser } from '@clerk/react';
+import { ClerkLoadFailed } from './auth/ClerkLoadFailed';
 import { ArrowLeftIcon, ArrowsLeftRightIcon, ArrowUpRightIcon, CaretRightIcon, ClockCounterClockwiseIcon, DownloadSimpleIcon, GearSixIcon, LinkSimpleIcon, PlayCircleIcon, PlusIcon, SidebarSimpleIcon, TrashIcon, WavesIcon, XIcon } from '@phosphor-icons/react';
 import { RelatchMark } from './RelatchMark';
 import { TARGET_NAME, TargetLogo } from './logos';
@@ -299,6 +300,7 @@ function SettingsPanel({ target, onTarget, motion, onMotion, skills, signedIn, p
             <button onClick={() => onAuth('sign-in')} className={cn('h-9 flex-1 rounded-full border border-line-2 text-[13.5px] text-fg transition-colors hover:bg-white/[0.06]', ring)}>Sign in</button>
           </div>
         </Show>
+        <ClerkLoadFailed className={cn('h-9 w-full rounded-full border border-line-2 text-[13.5px] text-fg transition-colors hover:bg-white/[0.06]', ring)} />
       </div>
 
       {confirm && <ClearDialog count={count} onCancel={() => setConfirm(false)} onProceed={() => { onClear(); setConfirm(false); }} />}
@@ -447,6 +449,7 @@ export function Sidebar({ skills, activeId, building, buildingActive, open, coll
             <button onClick={() => onAuth('sign-up')} className="h-9 flex-1 rounded-full bg-white text-[13.5px] font-medium text-black transition-colors hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70">Sign up</button>
             <button onClick={() => onAuth('sign-in')} className={cn('h-9 flex-1 rounded-full border border-line-2 text-[13.5px] text-fg transition-colors hover:bg-white/[0.06]', ring)}>Sign in</button>
           </Show>
+          <ClerkLoadFailed className={cn('h-9 flex-1 rounded-full border border-line-2 text-[13.5px] text-fg transition-colors hover:bg-white/[0.06]', ring)} />
           <Show when="signed-in">
             {/* The picture keeps Clerk's own menu (sign out); the words open the account settings. */}
             <div className="flex min-w-0 flex-1 items-center gap-1.5 px-1">
