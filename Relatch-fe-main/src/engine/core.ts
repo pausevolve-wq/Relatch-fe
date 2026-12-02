@@ -1,13 +1,32 @@
 // Relatch engine: file extraction, document profiling, the /api/enrich client and fallbacks.
 // Moved byte-identically out of App.tsx (see scripts/extract-engine.mjs); only `export` was added.
 // No React, no Clerk: UI code imports from here.
-import * as pdfjsLib from "pdfjs-dist";
 // 2026-11-20: static, not `await import('jszip')`: a lazy jszip was its own hashed file that each deploy renamed,
 // so a tab opened before a deploy failed to read .docx files (and to download ZIPs, src/v3/skillExport.ts).
 import JSZip from "jszip";
 import { captureEvent } from "../analytics";
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`;
+// 2026-12-02 (Relatch Issues: slow first load): pdfjs-dist is no longer in the first bundle. It is the biggest single
+// library there and only reading a PDF needs it, so it now loads after the first screen is up (warmPdfjs, called
+// from main.tsx when the browser is idle) and extractPdfText waits for that same load. Warmed early, it is in
+// memory before anyone drops a PDF, so a tab opened before a deploy never asks for a renamed file (the reason
+// jszip above stays static).
+type Pdfjs = typeof import("pdfjs-dist");
+let pdfjsLoad: Promise<Pdfjs> | null = null;
+export function loadPdfjs(): Promise<Pdfjs> {
+  if (!pdfjsLoad) {
+    pdfjsLoad = import("pdfjs-dist").then((pdfjsLib) => {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`;
+      return pdfjsLib;
+    });
+    // A failed load may be retried by the next PDF instead of failing every one after it
+    pdfjsLoad.catch(() => { pdfjsLoad = null; });
+  }
+  return pdfjsLoad;
+}
+export function warmPdfjs(): void {
+  loadPdfjs().catch(() => { /* extractPdfText tries again, and falls back to OCR */ });
+}
 
 export let _getToken: (() => Promise<string | null>) | null = null;
 
@@ -377,6 +396,7 @@ export async function extractPdfText(file: File, sessionId?: string): Promise<Ex
 
   try {
     const buffer = await file.arrayBuffer();
+    const pdfjsLib = await loadPdfjs();
     const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buffer) }).promise;
     numPages = pdf.numPages;
     let fullText = '';

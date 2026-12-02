@@ -44,6 +44,19 @@ export default defineConfig({
       input: {
         v3: fileURLToPath(new URL('./v3.html', import.meta.url)),
       },
+      // 2026-12-02 (Relatch Issues: slow first load): the libraries in files of their own. They change far less often
+      // than our code, and /assets/* is cached for a year (vercel.json), so after a deploy a returning visitor
+      // fetches only the app's own file again, not React, Clerk and GSAP too. All are still loaded up front, in
+      // parallel, so nothing can go missing after a deploy.
+      output: {
+        manualChunks(id) {
+          if (!id.includes('/node_modules/')) return undefined;
+          if (/\/node_modules\/(react|react-dom|scheduler)\//.test(id)) return 'react';
+          if (id.includes('/node_modules/@clerk/')) return 'clerk';
+          if (/\/node_modules\/(gsap|@gsap)\//.test(id)) return 'gsap';
+          return undefined;
+        },
+      },
     },
   }
 })

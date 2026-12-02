@@ -10,6 +10,7 @@ import { clerkAppearance } from './clerkAppearance';
 import { AppErrorBoundary } from './ErrorScreens';
 import { SsoCallback } from './auth/SsoCallback';
 import { V3_BASE } from './base';
+import { warmPdfjs } from '@/engine/core';
 
 // Google and GitHub send people back to /sso-callback (Clerk's redirectCallbackUrl, see auth/clerkAuth.ts)
 const isSsoCallback = /\/sso-callback\/?$/.test(window.location.pathname);
@@ -51,6 +52,13 @@ if (css && !cssLoaded) {
 try {
   if (sessionStorage.getItem('relatch_boot_retry') === '1') { sessionStorage.setItem('relatch_boot_retry', 'reported'); captureEvent('boot_retried', {}); }
 } catch { /* storage blocked */ }
+
+// 2026-12-02 (slow first load): the PDF reader is fetched once the first screen is up and the browser is idle,
+// so it no longer delays it (src/engine/core.ts, loadPdfjs)
+window.addEventListener('load', () => {
+  if ('requestIdleCallback' in window) window.requestIdleCallback(() => warmPdfjs(), { timeout: 4000 });
+  else setTimeout(warmPdfjs, 1500); // Safari before 18
+}, { once: true });
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
